@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a3a5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="長文TOEIC">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>TOEIC Part 7 長文トレーナー</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Georgia', serif; background: #f5f0e8; color: #2c2c2c; min-height: 100vh; min-height: 100dvh; }
+
+  .header { background: #1a3a5c; color: white; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 4px solid #e8b84b; position: sticky; top: 0; z-index: 100; }
+  .header-title { font-size: 1.05rem; letter-spacing: 0.04em; }
+  .header-sub { font-size: 0.68rem; opacity: 0.6; font-family: sans-serif; }
+
+  .score-bar { display: flex; gap: 12px; align-items: center; font-family: sans-serif; }
+  .score-item { text-align: center; }
+  .score-item .num { font-size: 1.25rem; font-weight: 700; color: #e8b84b; }
+  .score-item .label { font-size: 0.58rem; opacity: 0.7; }
+
+  .timer-wrap { position: relative; width: 50px; height: 50px; }
+  .timer-wrap svg { transform: rotate(-90deg); }
+  .timer-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 700; font-family: sans-serif; }
+  .timer-text.warn { color: #ff6b6b; }
+
+  .main { max-width: 700px; margin: 0 auto; padding: 16px 12px 90px; }
+
+  .genre-badge { display: inline-block; padding: 3px 12px; border-radius: 2px; font-size: 0.66rem; font-family: sans-serif; font-weight: 600; letter-spacing: 0.06em; margin-bottom: 8px; background: #d4e8f5; color: #1a5c8a; }
+
+  .passage-card { background: white; border: 1px solid #d0c8b8; border-top: 4px solid #1a3a5c; padding: 18px 16px; margin-bottom: 12px; }
+  .passage-title { font-size: 1rem; font-weight: 700; margin-bottom: 4px; color: #1a3a5c; }
+  .passage-meta { font-size: 0.72rem; color: #888; font-family: sans-serif; margin-bottom: 12px; border-bottom: 1px solid #eee; padding-bottom: 8px; }
+  .passage-body { font-size: 0.9rem; line-height: 1.75; color: #333; }
+  .passage-body p { margin-bottom: 8px; }
+  .passage-body .email-header { background: #f8f6f0; padding: 10px; margin-bottom: 12px; font-family: sans-serif; font-size: 0.76rem; color: #555; border-left: 3px solid #1a3a5c; }
+  .passage-body .email-header div { margin-bottom: 2px; }
+  .flyer-center { text-align: center; }
+  .flyer-big { font-size: 1.15rem; font-weight: 700; color: #8a4a1a; margin-bottom: 6px; }
+  .flyer-price { font-size: 1.4rem; font-weight: 700; color: #cc2200; }
+  .notice-box { border: 2px solid #1a6b3a; padding: 12px; margin-bottom: 10px; }
+  .notice-title { font-weight: 700; color: #1a6b3a; margin-bottom: 4px; font-size: 0.9rem; }
+  .bullet { margin-left: 14px; margin-bottom: 4px; font-size: 0.88rem; }
+  .bullet::before { content: "• "; color: #1a3a5c; }
+  .job-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; font-family: sans-serif; margin: 8px 0; }
+  .job-table td { padding: 5px 8px; border: 1px solid #ddd; }
+  .job-table tr:first-child td { font-weight: 700; background: #1a3a5c; color: white; }
+  .chat { font-family: sans-serif; }
+  .chat-msg { background: #f0f4f8; border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; font-size: 0.82rem; line-height: 1.5; }
+  .chat-name { font-weight: 700; color: #1a3a5c; }
+
+  /* 訳パネル */
+  .trans-btn { display: inline-flex; align-items: center; gap: 5px; background: #fff; border: 1.5px solid #1a3a5c; color: #1a3a5c; font-family: sans-serif; font-size: 0.78rem; padding: 6px 14px; cursor: pointer; margin-bottom: 12px; border-radius: 3px; -webkit-tap-highlight-color: transparent; }
+  .trans-btn:active { background: #e8f0ff; }
+  .trans-panel { display: none; background: #fffdf5; border: 1px dashed #c8a84b; border-left: 4px solid #e8b84b; padding: 14px 16px; margin-bottom: 14px; font-family: sans-serif; font-size: 0.84rem; line-height: 1.85; color: #555; white-space: pre-wrap; }
+  .trans-panel.show { display: block; }
+
+  .reading-progress { height: 3px; background: #e0d8cc; margin-bottom: 14px; }
+  .reading-progress-fill { height: 100%; background: #e8b84b; transition: width 0.5s; }
+
+  .question-block { background: white; border: 1px solid #d0c8b8; border-left: 4px solid #e8b84b; padding: 16px; margin-top: 6px; }
+  .q-counter { font-size: 0.68rem; font-family: sans-serif; color: #aaa; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .question-text { font-size: 0.92rem; margin-bottom: 12px; color: #222; font-weight: 600; line-height: 1.5; }
+  .options { display: flex; flex-direction: column; gap: 6px; }
+  .option-btn { text-align: left; padding: 10px 13px; border: 1.5px solid #c8bfb0; background: white; cursor: pointer; font-size: 0.84rem; font-family: sans-serif; color: #333; display: flex; gap: 9px; align-items: flex-start; -webkit-tap-highlight-color: transparent; transition: background 0.1s; }
+  .option-btn:active:not(:disabled) { background: #f0f5ff; }
+  .option-btn .opt-label { font-weight: 700; color: #1a3a5c; min-width: 30px; flex-shrink: 0; }
+  .option-btn.correct { background: #d4f5e2; border-color: #1a6b3a; color: #1a6b3a; }
+  .option-btn.wrong   { background: #f5d4d4; border-color: #8a1a1a; color: #8a1a1a; }
+  .option-btn.reveal  { background: #d4f5e2; border-color: #1a6b3a; opacity: 0.7; }
+  .option-btn:disabled { cursor: default; }
+  .feedback { font-size: 0.78rem; margin-top: 8px; padding: 8px 10px; font-family: sans-serif; line-height: 1.5; }
+  .feedback.ok { color: #1a6b3a; background: #edfaf2; }
+  .feedback.ng { color: #8a1a1a; background: #faeeed; }
+
+  .actions { position: sticky; bottom: 0; background: #f5f0e8; border-top: 1px solid #ddd; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; margin: 0 -12px; }
+  .btn-next { background: #1a3a5c; color: white; border: none; padding: 11px 26px; font-size: 0.88rem; font-family: sans-serif; cursor: pointer; letter-spacing: 0.04em; -webkit-tap-highlight-color: transparent; }
+  .btn-next:active { background: #2a5a8c; }
+  .btn-next:disabled { background: #aaa; cursor: default; }
+  .progress-text { font-size: 0.76rem; color: #888; font-family: sans-serif; }
+
+  /* スタート画面 */
+  .start-screen { text-align: center; padding: 28px 20px; }
+  .start-screen h2 { font-size: 1.7rem; color: #1a3a5c; margin-bottom: 6px; }
+  .start-screen p.tag { color: #666; font-family: sans-serif; margin-bottom: 4px; font-size: 0.86rem; }
+  .mode-cards { display: flex; flex-direction: column; gap: 10px; margin: 18px auto; max-width: 380px; }
+  .mode-card { border: 2px solid #1a3a5c; padding: 14px 18px; text-align: left; background: white; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background 0.1s; }
+  .mode-card:active { background: #e8f0ff; }
+  .mode-card h3 { font-size: 0.95rem; color: #1a3a5c; margin-bottom: 4px; font-family: sans-serif; }
+  .mode-card p { font-size: 0.78rem; color: #666; font-family: sans-serif; margin: 0; }
+  .mode-card .badge { display: inline-block; background: #e8b84b; color: #1a3a5c; font-size: 0.64rem; font-family: sans-serif; font-weight: 700; padding: 1px 6px; margin-bottom: 4px; }
+  .mode-card.review-card { border-color: #cc2200; }
+  .mode-card.review-card h3 { color: #cc2200; }
+  .mode-card.review-card .badge { background: #cc2200; color: white; }
+  .review-count { font-size: 1.3rem; font-weight: 700; color: #cc2200; }
+  .clear-btn { background: none; border: none; font-size: 0.7rem; color: #aaa; font-family: sans-serif; cursor: pointer; text-decoration: underline; margin-top: 6px; }
+
+  /* スタンプカード */
+  .stamp-card { background: white; border: 2px solid #1a3a5c; padding: 16px; margin: 0 auto 16px; max-width: 380px; }
+  .stamp-card .sc-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .stamp-card .sc-title { font-family: sans-serif; font-size: 0.82rem; font-weight: 700; color: #1a3a5c; }
+  .stamp-card .sc-cards { font-family: sans-serif; font-size: 0.74rem; color: #cc7a00; font-weight: 700; }
+  .stamp-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .stamp-slot { aspect-ratio: 1; border: 2px dashed #d0c8b8; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; color: #ccc; }
+  .stamp-slot.filled { border: 2px solid #e8b84b; background: #fffaf0; color: #e8b84b; animation: pawPop 0.4s ease; }
+  @keyframes pawPop { 0%{transform:scale(0.3);opacity:0} 60%{transform:scale(1.2)} 100%{transform:scale(1);opacity:1} }
+  .stamp-note { font-family: sans-serif; font-size: 0.68rem; color: #aaa; margin-top: 10px; text-align: center; }
+
+  /* 統計カード */
+  .stats-card { background: white; border: 1px solid #d0c8b8; border-left: 4px solid #e8b84b; padding: 14px 16px; margin: 0 auto 14px; max-width: 380px; text-align: left; }
+  .stats-card .rank { font-family: sans-serif; font-size: 0.7rem; color: #888; margin-bottom: 2px; }
+  .stats-card .title-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .stats-card .title-name { font-size: 1rem; font-weight: 700; color: #1a3a5c; }
+  .stats-card .points { font-size: 1.25rem; font-weight: 700; color: #e8b84b; font-family: sans-serif; }
+  .stats-card .points span { font-size: 0.68rem; color: #aaa; font-weight: normal; }
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .stat-box { background: #f5f0e8; padding: 6px 8px; text-align: center; }
+  .stat-box .s-num { font-size: 1.05rem; font-weight: 700; color: #1a3a5c; font-family: sans-serif; }
+  .stat-box .s-label { font-size: 0.6rem; color: #888; font-family: sans-serif; }
+  .streak-row { margin-top: 8px; font-family: sans-serif; font-size: 0.76rem; color: #555; }
+
+  .toggle-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 10px 0; font-family: sans-serif; font-size: 0.8rem; color: #666; }
+  .sw { position: relative; width: 46px; height: 25px; cursor: pointer; }
+  .sw input { opacity: 0; width: 0; height: 0; }
+  .sw .slider { position: absolute; inset: 0; background: #c8bfb0; transition: 0.2s; border-radius: 25px; }
+  .sw .slider:before { content:""; position:absolute; width:19px; height:19px; left:3px; bottom:3px; background:white; transition:0.2s; border-radius:50%; }
+  .sw input:checked + .slider { background: #1a3a5c; }
+  .sw input:checked + .slider:before { transform: translateX(21px); }
+
+  /* 結果画面 */
+  .result-screen { text-align: center; padding: 44px 20px; }
+  .result-screen h2 { font-size: 1.6rem; margin-bottom: 8px; color: #1a3a5c; }
+  .result-score { font-size: 3.2rem; font-weight: 700; color: #e8b84b; margin: 14px 0 6px; }
+  .result-wpm { font-family: sans-serif; font-size: 0.9rem; color: #1a6b3a; margin-bottom: 8px; font-weight: 700; }
+  .result-comment { font-size: 0.9rem; color: #555; font-family: sans-serif; margin-bottom: 22px; line-height: 1.6; }
+  .result-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .btn-restart { background: #e8b84b; border: none; padding: 12px 28px; font-size: 0.92rem; font-family: sans-serif; font-weight: 700; cursor: pointer; color: #1a3a5c; -webkit-tap-highlight-color: transparent; }
+  .btn-home2 { background: #1a3a5c; color: white; border: none; padding: 12px 28px; font-size: 0.92rem; font-family: sans-serif; font-weight: 700; cursor: pointer; }
+  .card-complete-banner { background: linear-gradient(135deg,#e8b84b,#cc7a00); color: white; font-family: sans-serif; font-weight: 700; padding: 14px; margin: 0 auto 18px; max-width: 360px; border-radius: 6px; font-size: 0.92rem; animation: pawPop 0.5s ease; }
+
+  .timeup-banner { background: #ff6b6b; color: white; text-align: center; padding: 7px; font-family: sans-serif; font-weight: 700; letter-spacing: 0.06em; margin-bottom: 10px; font-size: 0.82rem; }
+
+  .pause-btn { background: none; border: 1.5px solid rgba(255,255,255,0.4); color: white; font-size: 0.72rem; font-family: sans-serif; padding: 5px 9px; cursor: pointer; -webkit-tap-highlight-color: transparent; white-space: nowrap; }
+  .pause-overlay { display: none; position: fixed; inset: 0; z-index: 200; background: rgba(18,40,65,0.96); flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px 24px; }
+  .pause-overlay.show { display: flex; }
+  .pause-overlay h2 { font-size: 1.5rem; color: white; margin-bottom: 8px; }
+  .pause-overlay p { font-size: 0.82rem; color: rgba(255,255,255,0.6); font-family: sans-serif; margin-bottom: 28px; }
+  .pause-timer { font-size: 2.8rem; font-weight: 700; color: #e8b84b; font-family: sans-serif; margin-bottom: 6px; }
+  .pause-btns { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 280px; }
+  .btn-resume { background: #e8b84b; border: none; padding: 13px; font-size: 0.95rem; font-family: sans-serif; font-weight: 700; color: #1a3a5c; cursor: pointer; }
+  .btn-quit { background: none; border: 1.5px solid rgba(255,255,255,0.3); padding: 11px; font-size: 0.88rem; font-family: sans-serif; color: rgba(255,255,255,0.7); cursor: pointer; }
+
+  .install-banner { background: #e8b84b; color: #1a3a5c; padding: 10px 16px; font-family: sans-serif; font-size: 0.82rem; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .install-banner button { background: #1a3a5c; color: white; border: none; padding: 5px 14px; font-size: 0.8rem; cursor: pointer; white-space: nowrap; }
+  .install-banner .dismiss { background: transparent; color: #1a3a5c; font-size: 1rem; padding: 4px 8px; }
+
+  /* ロック画面 */
+  .lock-screen { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 24px; text-align: center; background: #1a3a5c; }
+  .lock-logo { font-size: 3.5rem; margin-bottom: 6px; }
+  .lock-title { font-size: 1.35rem; color: white; margin-bottom: 4px; }
+  .lock-sub { font-size: 0.8rem; color: rgba(255,255,255,0.55); font-family: sans-serif; margin-bottom: 30px; }
+  .lock-box { background: white; padding: 28px 24px; width: 100%; max-width: 340px; }
+  .lock-box label { display: block; font-size: 0.76rem; font-family: sans-serif; color: #888; margin-bottom: 6px; text-align: left; letter-spacing: 0.06em; text-transform: uppercase; }
+  .lock-input { width: 100%; padding: 11px 14px; font-size: 1rem; font-family: sans-serif; border: 1.5px solid #c8bfb0; outline: none; letter-spacing: 0.15em; margin-bottom: 12px; }
+  .lock-input:focus { border-color: #1a3a5c; }
+  .lock-input.shake { animation: shake 0.35s ease; border-color: #cc2200; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%,60%{transform:translateX(-8px)} 40%,80%{transform:translateX(8px)} }
+  .lock-btn { width: 100%; background: #e8b84b; border: none; padding: 12px; font-size: 0.95rem; font-family: sans-serif; font-weight: 700; color: #1a3a5c; cursor: pointer; letter-spacing: 0.04em; }
+  .lock-error { font-size: 0.78rem; color: #cc2200; font-family: sans-serif; margin-top: 8px; min-height: 18px; }
+  .lock-footer { font-size: 0.7rem; color: rgba(255,255,255,0.35); font-family: sans-serif; margin-top: 24px; }
+
+  .points-display { font-size: 0.82rem; font-family: sans-serif; color: #e8b84b; font-weight: 700; display: flex; align-items: center; gap: 3px; }
+  .point-flash { animation: flashGold 0.4s ease; }
+  @keyframes flashGold { 0%,100%{color:#e8b84b} 50%{color:#fff} }
+  .paw-float { position: fixed; font-size: 1.6rem; pointer-events: none; z-index: 9999; animation: pawFloat 0.9s ease-out forwards; }
+  @keyframes pawFloat { 0%{transform:translateY(0) scale(1);opacity:1} 100%{transform:translateY(-80px) scale(1.4);opacity:0} }
+</style>
+</head>
+<body>
+
+<div id="pauseOverlay" class="pause-overlay">
+  <h2>⏸ 一時停止中</h2>
+  <p>タイマーを止めています</p>
+  <div class="pause-timer" id="pauseTimeLeft">—</div>
+  <div class="pause-btns">
+    <button class="btn-resume" onclick="togglePause()">▶ 再開する</button>
+    <button class="btn-quit" onclick="confirmQuit()">🏠 終了してトップへ</button>
+  </div>
+</div>
+
+<div id="lockScreen" class="lock-screen">
+  <div class="lock-logo">🐾</div>
+  <div class="lock-title">TOEIC Part 7 長文トレーナー</div>
+  <div class="lock-sub">Long Passage Reading Practice</div>
+  <div class="lock-box">
+    <label>アクセスコード</label>
+    <input type="password" id="lockInput" class="lock-input" placeholder="••••••••"
+      autocomplete="off" inputmode="text" onkeydown="if(event.key==='Enter')checkPassword()">
+    <button class="lock-btn" onclick="checkPassword()">アンロック →</button>
+    <div class="lock-error" id="lockError"></div>
+  </div>
+  <div class="lock-footer">ご購入ありがとうございます。コードはご購入ページをご確認ください。</div>
+</div>
+
+<div id="appContent" style="display:none">
+<div id="installBanner" style="display:none" class="install-banner">
+  <span>📱 ホーム画面に追加してアプリとして使えます</span>
+  <div style="display:flex;gap:6px;flex-shrink:0">
+    <button id="installBtn">追加する</button>
+    <button class="dismiss" onclick="document.getElementById('installBanner').style.display='none'">✕</button>
+  </div>
+</div>
+
+<div class="header">
+  <div>
+    <div class="header-title">Part 7 長文トレーナー</div>
+    <div class="header-sub">Long Passage Reading</div>
+  </div>
+  <div class="score-bar" id="scoreBar" style="display:none">
+    <button class="pause-btn" id="pauseBtn" onclick="togglePause()">⏸</button>
+    <div class="points-display"><span>🐾</span><span id="headerPts">0</span></div>
+    <div class="score-item"><div class="num" id="scoreCorrect">0</div><div class="label">正解</div></div>
+    <div class="score-item"><div class="num" id="scoreTotal">0</div><div class="label">問題</div></div>
+    <div class="timer-wrap">
+      <svg width="50" height="50" viewBox="0 0 52 52">
+        <circle cx="26" cy="26" r="22" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="4"/>
+        <circle id="timerCircle" cx="26" cy="26" r="22" fill="none" stroke="#e8b84b" stroke-width="4" stroke-dasharray="138.2" stroke-dashoffset="0" stroke-linecap="round"/>
+      </svg>
+      <div class="timer-text" id="timerText">--</div>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+  <div id="startScreen" class="start-screen">
+    <h2>Part 7 長文トレーナー</h2>
+    <p class="tag">長文読解（シングル／ダブル／トリプル）を1問ずつ攻略</p>
+
+    <div id="stampCard" class="stamp-card">
+      <div class="sc-head">
+        <div class="sc-title">🐾 スタンプカード</div>
+        <div class="sc-cards" id="scCards">コンプリート 0枚</div>
+      </div>
+      <div class="stamp-grid" id="stampGrid"></div>
+      <div class="stamp-note">1セット読了で足跡が1つ貯まる · 10個でカード1枚コンプリート！</div>
+    </div>
+
+    <div id="statsCard" class="stats-card" style="display:none">
+      <div class="rank">称号</div>
+      <div class="title-row">
+        <div class="title-name" id="statTitle">—</div>
+        <div class="points" id="statPoints">0 <span>🐾 pt</span></div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box"><div class="s-num" id="statCorrect">0</div><div class="s-label">累計正解</div></div>
+        <div class="stat-box"><div class="s-num" id="statAccuracy">—</div><div class="s-label">正解率</div></div>
+        <div class="stat-box"><div class="s-num" id="statWpm">—</div><div class="s-label">平均WPM</div></div>
+      </div>
+      <div class="streak-row">🔥 <span id="statStreak">0日連続学習中</span></div>
+    </div>
+
+    <div class="mode-cards">
+      <div class="mode-card" onclick="startGame(3)">
+        <div class="badge">おすすめ</div>
+        <h3>📖 3セット（ウォームアップ）</h3>
+        <p>約10分 — まずはここから</p>
+      </div>
+      <div class="mode-card" onclick="startGame(6)">
+        <h3>📚 6セット（じっくり）</h3>
+        <p>約20分 — 本番に近いボリューム</p>
+      </div>
+      <div class="mode-card" onclick="startGame(ALL_SETS.length)">
+        <h3>🏆 全<span id="totalSets">18</span>セットチャレンジ</h3>
+        <p>全パッセージをランダム順で</p>
+      </div>
+      <div id="reviewCard" class="mode-card review-card" onclick="startReview()" style="display:none">
+        <div class="badge">復習</div>
+        <h3>🔁 復習モード <span class="review-count" id="reviewCount">0</span>セット</h3>
+        <p>間違えたパッセージをもう一度</p>
+        <button class="clear-btn" onclick="event.stopPropagation();clearReview()">復習リストをリセット</button>
+      </div>
+    </div>
+
+    <div class="toggle-row">
+      <span>訳をデフォルト表示</span>
+      <label class="sw"><input type="checkbox" id="transToggle" onchange="saveTransPref()"><span class="slider"></span></label>
+    </div>
+    <p style="font-size:0.74rem;color:#999;">全<span id="totalSets2">18</span>セット収録 — 問題ごとに日本語訳つき</p>
+  </div>
+
+  <div id="gameScreen" style="display:none">
+    <div id="timeupBanner" style="display:none" class="timeup-banner">⏰ TIME UP！ — 正解を確認してください</div>
+    <div class="reading-progress"><div class="reading-progress-fill" id="progressFill"></div></div>
+    <div id="passageContainer"></div>
+    <div id="questionContainer"></div>
+    <div class="actions">
+      <div class="progress-text" id="progressText"></div>
+      <button class="btn-next" id="btnNext" onclick="nextStep()" disabled>次へ →</button>
+    </div>
+  </div>
+
+  <div id="resultScreen" style="display:none" class="result-screen">
+    <div id="cardCompleteBanner"></div>
+    <h2>お疲れさまでした！</h2>
+    <div class="result-score" id="resultScore">0/0</div>
+    <div class="result-wpm" id="resultWpm"></div>
+    <div class="result-comment" id="resultComment"></div>
+    <div class="result-btns">
+      <button class="btn-restart" onclick="restartGame()">もう一度</button>
+      <button class="btn-home2" onclick="goHome()">トップへ</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- /appContent -->
+
+<script src="passages.js"></script>
+<script src="passages2.js"></script>
+<script>
+const ALL_SETS = [...PASSAGES, ...PASSAGES2];
+document.querySelectorAll('#totalSets,#totalSets2').forEach(el => el.textContent = ALL_SETS.length);
+
+// PWA
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; document.getElementById('installBanner').style.display='flex'; });
+document.getElementById('installBtn')?.addEventListener('click', async () => { if(!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt=null; document.getElementById('installBanner').style.display='none'; });
+
+// ===== PASSWORD =====
+const APP_PASSWORD = 'toeic-long57';
+const UNLOCK_KEY = 'toeicL_unlocked';
+function checkPassword() {
+  const input = document.getElementById('lockInput'); const err = document.getElementById('lockError');
+  if (input.value.trim() === APP_PASSWORD) { localStorage.setItem(UNLOCK_KEY,'1'); unlock(); }
+  else { err.textContent='❌ コードが違います。もう一度お試しください。'; input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake'); input.value=''; input.focus(); }
+}
+function unlock() {
+  document.getElementById('lockScreen').style.display='none';
+  document.getElementById('appContent').style.display='block';
+  loadTransPref(); renderStampCard(); updateReviewCard(); renderStatsCard();
+}
+(function(){ if (localStorage.getItem(UNLOCK_KEY)==='1') unlock(); })();
+
+// ===== STATS =====
+const STATS_KEY = 'toeicL_stats';
+const TITLES = [
+  [0,'🐱 長文ビギナー'],[40,'📖 読み出しの一歩'],[100,'✏️ パッセージ慣れ'],[200,'📝 速読の芽'],
+  [350,'💼 Part7ランナー'],[550,'🎯 長文ハンター'],[850,'⚡ 速読マスター'],[1300,'🏆 Part7王'],[2000,'🌟 レジェンドリーダー'],
+];
+function getStats(){ try { return JSON.parse(localStorage.getItem(STATS_KEY)) || defStats(); } catch { return defStats(); } }
+function defStats(){ return { points:0, totalCorrect:0, totalQuestions:0, totalSessions:0, streak:0, lastPlayDate:'', bestStreak:0, totalWords:0, totalSeconds:0 }; }
+function saveStats(s){ localStorage.setItem(STATS_KEY, JSON.stringify(s)); }
+function getTitle(p){ const t=[...TITLES].reverse().find(([th])=>p>=th); return t?t[1]:TITLES[0][1]; }
+function getNextTitle(p){ const n=TITLES.find(([th])=>p<th); return n?`次の称号まで ${n[0]-p}pt`:'最高称号達成！'; }
+function avgWpm(s){ return s.totalSeconds>0 ? Math.round(s.totalWords/(s.totalSeconds/60)) : 0; }
+
+function updateStatsAfterSession(correct, total, words, seconds){
+  const s=getStats();
+  s.totalCorrect+=correct; s.totalQuestions+=total; s.totalSessions+=1;
+  s.totalWords=(s.totalWords||0)+words; s.totalSeconds=(s.totalSeconds||0)+seconds;
+  const today=new Date().toISOString().slice(0,10);
+  const yest=new Date(Date.now()-86400000).toISOString().slice(0,10);
+  if(s.lastPlayDate===today){} else if(s.lastPlayDate===yest){s.streak+=1;} else {s.streak=1;}
+  s.lastPlayDate=today; if(s.streak>(s.bestStreak||0)) s.bestStreak=s.streak;
+  saveStats(s);
+}
+function addPoints(pts,x,y){
+  const s=getStats(); s.points=(s.points||0)+pts; saveStats(s);
+  const el=document.getElementById('headerPts');
+  if(el){ el.textContent=s.points; el.classList.remove('point-flash'); void el.offsetWidth; el.classList.add('point-flash'); }
+  spawnPaw(pts,x,y);
+}
+function spawnPaw(pts,x,y){ const el=document.createElement('div'); el.className='paw-float'; el.textContent=pts>=3?'🐾🐾🐾':'🐾'; el.style.left=(x||innerWidth/2)+'px'; el.style.top=(y||innerHeight/2)+'px'; document.body.appendChild(el); el.addEventListener('animationend',()=>el.remove()); }
+
+function renderStatsCard(){
+  const s=getStats(); const card=document.getElementById('statsCard'); if(!card) return;
+  if(s.totalSessions===0){ card.style.display='none'; return; }
+  card.style.display='block';
+  document.getElementById('statTitle').textContent=getTitle(s.points);
+  document.getElementById('statPoints').innerHTML=`${s.points} <span>🐾 pt &nbsp;${getNextTitle(s.points)}</span>`;
+  document.getElementById('statCorrect').textContent=s.totalCorrect;
+  document.getElementById('statAccuracy').textContent = s.totalQuestions>0 ? Math.round(s.totalCorrect/s.totalQuestions*100)+'%' : '—';
+  const w=avgWpm(s); document.getElementById('statWpm').textContent = w>0 ? w : '—';
+  document.getElementById('statStreak').textContent = s.streak>0 ? `${s.streak}日連続学習中！${s.bestStreak>1?'（最高'+s.bestStreak+'日）':''}` : '今日も学習してストリークをスタート！';
+}
+
+// ===== STAMP CARD =====
+const STAMP_KEY='toeicL_stamps', CARDS_KEY='toeicL_cards';
+function getStamps(){ return parseInt(localStorage.getItem(STAMP_KEY)||'0',10); }
+function getCards(){ return parseInt(localStorage.getItem(CARDS_KEY)||'0',10); }
+function renderStampCard(){
+  const stamps=getStamps(); const grid=document.getElementById('stampGrid'); if(!grid) return;
+  grid.innerHTML='';
+  for(let i=0;i<10;i++){
+    const slot=document.createElement('div');
+    slot.className='stamp-slot'+(i<stamps?' filled':'');
+    slot.textContent=i<stamps?'🐾':'';
+    grid.appendChild(slot);
+  }
+  document.getElementById('scCards').textContent=`コンプリート ${getCards()}枚`;
+}
+// セット読了でスタンプ追加。10個でカードコンプ→リセット。戻り値=このセッションでコンプした枚数増分
+function addStamp(){
+  let stamps=getStamps()+1; let completedNow=false;
+  if(stamps>=10){ stamps=0; localStorage.setItem(CARDS_KEY, String(getCards()+1)); completedNow=true; }
+  localStorage.setItem(STAMP_KEY, String(stamps));
+  return completedNow;
+}
+
+// ===== 訳設定 =====
+const TRANS_KEY='toeicL_showTrans';
+function loadTransPref(){ const on=localStorage.getItem(TRANS_KEY)==='1'; const el=document.getElementById('transToggle'); if(el) el.checked=on; }
+function saveTransPref(){ localStorage.setItem(TRANS_KEY, document.getElementById('transToggle').checked?'1':'0'); }
+function transDefaultOn(){ return localStorage.getItem(TRANS_KEY)==='1'; }
+
+// ===== 復習 =====
+const WRONG_KEY='toeicL_wrong';
+function getWrongSet(){ try { return new Set(JSON.parse(localStorage.getItem(WRONG_KEY)||'[]')); } catch { return new Set(); } }
+function saveWrongSet(s){ localStorage.setItem(WRONG_KEY, JSON.stringify([...s])); }
+function addWrong(i){ const s=getWrongSet(); s.add(i); saveWrongSet(s); }
+function removeWrong(i){ const s=getWrongSet(); s.delete(i); saveWrongSet(s); }
+function clearReview(){ if(!confirm('復習リストをリセットしますか？')) return; localStorage.removeItem(WRONG_KEY); updateReviewCard(); }
+function updateReviewCard(){ const s=getWrongSet(); const c=document.getElementById('reviewCard'); if(s.size>0){c.style.display='block';document.getElementById('reviewCount').textContent=s.size;} else c.style.display='none'; }
+function startReview(){
+  const s=getWrongSet(); if(s.size===0) return;
+  isReviewMode=true; order=shuffle([...s].filter(i=>i<ALL_SETS.length)); if(order.length===0) return;
+  beginSession();
+}
+
+// ===== ゲーム状態 =====
+let order=[], curSet=0, curQ=0, qAnswered=false, timer=null, timeLeft=0, setSeconds=0;
+let totalCorrect=0, totalQuestions=0, setSize=3, isReviewMode=false, isPaused=false;
+let timedOut=false, setStartMs=0, sessionWords=0, sessionSeconds=0, setWrongCount=0, cardsCompletedThisSession=0;
+
+function shuffle(a){ a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+function startGame(n){ isReviewMode=false; setSize=n; order=shuffle([...Array(ALL_SETS.length).keys()]).slice(0,n); beginSession(); }
+function beginSession(){
+  curSet=0; totalCorrect=0; totalQuestions=0; sessionWords=0; sessionSeconds=0; cardsCompletedThisSession=0;
+  document.getElementById('startScreen').style.display='none';
+  document.getElementById('resultScreen').style.display='none';
+  document.getElementById('gameScreen').style.display='block';
+  document.getElementById('scoreBar').style.display='flex';
+  document.getElementById('headerPts').textContent=getStats().points||0;
+  updateScore(); showSet();
+}
+
+function calcSeconds(set){ return Math.max(90, Math.round((set.wordCount||150)*0.6) + set.questions.length*25); }
+
+function showSet(){
+  const set=ALL_SETS[order[curSet]];
+  document.getElementById('progressFill').style.width=(curSet/order.length*100)+'%';
+  document.getElementById('timeupBanner').style.display='none';
+  curQ=0; qAnswered=false; timedOut=false; setWrongCount=0; setStartMs=Date.now();
+
+  // パッセージ描画
+  const pc=document.getElementById('passageContainer');
+  const docs=set.passages.map(p=>`<div class="passage-card"><div class="passage-title">${p.title}</div><div class="passage-meta">${p.meta}</div><div class="passage-body">${p.body}</div></div>`).join('');
+  pc.innerHTML=`<span class="genre-badge">${set.genreLabel}</span>${docs}
+    <button class="trans-btn" id="transBtn" onclick="toggleTrans()">🇯🇵 訳を見る</button>
+    <div class="trans-panel" id="transPanel">${set.translation}</div>`;
+  if(transDefaultOn()){ document.getElementById('transPanel').classList.add('show'); document.getElementById('transBtn').textContent='🇯🇵 訳を隠す'; }
+
+  renderQuestion();
+  window.scrollTo(0,0);
+  startTimer(calcSeconds(set));
+}
+function toggleTrans(){
+  const p=document.getElementById('transPanel'); const b=document.getElementById('transBtn');
+  p.classList.toggle('show'); b.textContent=p.classList.contains('show')?'🇯🇵 訳を隠す':'🇯🇵 訳を見る';
+}
+
+function renderQuestion(){
+  const set=ALL_SETS[order[curSet]]; const q=set.questions[curQ];
+  document.getElementById('progressText').textContent=`セット ${curSet+1}/${order.length} ・ 設問 ${curQ+1}/${set.questions.length}`;
+  document.getElementById('btnNext').disabled=true;
+  const opts=q.options.map((o,i)=>`<button class="option-btn" id="opt${i}" onclick="selectAnswer(${i})"><span class="opt-label">${['(A)','(B)','(C)','(D)'][i]}</span><span>${o}</span></button>`).join('');
+  document.getElementById('questionContainer').innerHTML=`<div class="question-block">
+    <div class="q-counter">QUESTION ${curQ+1} / ${set.questions.length}</div>
+    <div class="question-text">${q.q}</div>
+    <div class="options">${opts}</div>
+    <div class="feedback" id="feedback" style="display:none"></div>
+  </div>`;
+  qAnswered=false;
+  if(timedOut){ revealCurrent(); }
+  else { document.getElementById('questionContainer').scrollIntoView({behavior:'smooth',block:'nearest'}); }
+}
+
+function startTimer(secs){
+  clearInterval(timer); timeLeft=secs; setSeconds=secs; updateTimerUI();
+  timer=setInterval(()=>{ timeLeft--; updateTimerUI(); if(timeLeft<=0){ clearInterval(timer); onTimeUp(); } },1000);
+}
+function updateTimerUI(){
+  const el=document.getElementById('timerText'); const c=document.getElementById('timerCircle');
+  c.style.strokeDashoffset=138.2*(1-timeLeft/setSeconds);
+  const m=Math.floor(timeLeft/60), s=timeLeft%60;
+  el.textContent = timeLeft>=60 ? `${m}:${String(s).padStart(2,'0')}` : timeLeft;
+  if(timeLeft<=15){ el.className='timer-text warn'; c.style.stroke='#ff6b6b'; } else { el.className='timer-text'; c.style.stroke='#e8b84b'; }
+}
+function onTimeUp(){
+  if(timedOut) return; timedOut=true;
+  document.getElementById('timeupBanner').style.display='block';
+  if(!qAnswered) revealCurrent();
+  document.getElementById('btnNext').disabled=false;
+}
+function revealCurrent(){
+  const set=ALL_SETS[order[curSet]]; const q=set.questions[curQ];
+  document.querySelectorAll('.option-btn').forEach(b=>b.disabled=true);
+  document.getElementById(`opt${q.answer}`).classList.add('reveal');
+  const fb=document.getElementById('feedback'); fb.className='feedback ng';
+  fb.textContent='時間切れ。'+(q.explanation||''); fb.style.display='block';
+  if(!qAnswered){ qAnswered=true; totalQuestions++; setWrongCount++; addWrong(order[curSet]); updateScore(); }
+  document.getElementById('btnNext').disabled=false;
+}
+
+function selectAnswer(oi){
+  if(qAnswered) return; qAnswered=true; totalQuestions++;
+  const set=ALL_SETS[order[curSet]]; const q=set.questions[curQ];
+  document.querySelectorAll('.option-btn').forEach(b=>b.disabled=true);
+  const fb=document.getElementById('feedback');
+  if(oi===q.answer){
+    document.getElementById(`opt${oi}`).classList.add('correct');
+    totalCorrect++; fb.className='feedback ok'; fb.textContent='✓ 正解！ '+q.explanation;
+    const r=document.getElementById(`opt${oi}`).getBoundingClientRect(); addPoints(1, r.left+r.width/2, r.top);
+  } else {
+    document.getElementById(`opt${oi}`).classList.add('wrong');
+    document.getElementById(`opt${q.answer}`).classList.add('reveal');
+    fb.className='feedback ng'; fb.textContent='✗ 不正解。'+q.explanation;
+    setWrongCount++; addWrong(order[curSet]);
+  }
+  fb.style.display='block'; updateScore();
+  document.getElementById('btnNext').disabled=false;
+}
+
+function updateScore(){ document.getElementById('scoreCorrect').textContent=totalCorrect; document.getElementById('scoreTotal').textContent=totalQuestions; }
+
+function nextStep(){
+  const set=ALL_SETS[order[curSet]];
+  if(curQ < set.questions.length-1){ curQ++; renderQuestion(); return; }
+  // セット完了
+  completeSet();
+}
+function completeSet(){
+  clearInterval(timer);
+  const set=ALL_SETS[order[curSet]];
+  const secs=Math.max(1, Math.round((Date.now()-setStartMs)/1000));
+  sessionWords += (set.wordCount||0); sessionSeconds += secs;
+  // 全問正解ボーナス
+  if(setWrongCount===0){ setTimeout(()=>addPoints(3, innerWidth/2, innerHeight/3), 200); if(isReviewMode) removeWrong(order[curSet]); }
+  // スタンプ付与
+  if(addStamp()) cardsCompletedThisSession++;
+  curSet++;
+  if(curSet>=order.length){ showResult(); return; }
+  showSet();
+}
+
+function showResult(){
+  clearInterval(timer);
+  document.getElementById('gameScreen').style.display='none';
+  document.getElementById('scoreBar').style.display='none';
+  document.getElementById('resultScreen').style.display='block';
+  updateStatsAfterSession(totalCorrect, totalQuestions, sessionWords, sessionSeconds);
+
+  const pct=totalQuestions>0?Math.round(totalCorrect/totalQuestions*100):0;
+  document.getElementById('resultScore').textContent=`${totalCorrect} / ${totalQuestions}`;
+  const wpm = sessionSeconds>0 ? Math.round(sessionWords/(sessionSeconds/60)) : 0;
+  document.getElementById('resultWpm').textContent = wpm>0 ? `📖 今回の読書速度：約 ${wpm} WPM`+(wpm>=150?'（本番ペース達成！）':wpm>=100?'（順調です）':'') : '';
+
+  let comment='';
+  if(isReviewMode){ const r=getWrongSet().size; comment=r===0?'🎉 復習問題をすべてクリアしました！':`🔁 復習完了！残り ${r} セット。`; }
+  else { const t=[[90,'🏆 素晴らしい！Part7満点レベルです！'],[75,'👏 よくできました！本番でも高得点が狙えます！'],[60,'📚 まずまず。設問先読みのコツを掴みましょう！'],[0,'💪 訳を活用して精読→速読の順で鍛えましょう！']]; comment=t.find(([x])=>pct>=x)[1]; }
+  document.getElementById('resultComment').textContent=comment+`（正解率 ${pct}%）`;
+
+  const banner=document.getElementById('cardCompleteBanner');
+  if(cardsCompletedThisSession>0){ banner.innerHTML=`🎉 スタンプカード ${cardsCompletedThisSession}枚 コンプリート！🐾<br>累計 ${getCards()}枚達成`; banner.style.display='block'; }
+  else { banner.style.display='none'; banner.innerHTML=''; }
+
+  renderStampCard(); updateReviewCard();
+}
+
+function restartGame(){ document.getElementById('resultScreen').style.display='none'; if(isReviewMode) startReview(); else startGame(setSize); }
+function goHome(){
+  clearInterval(timer); isPaused=false; document.getElementById('pauseOverlay').classList.remove('show');
+  document.getElementById('resultScreen').style.display='none';
+  document.getElementById('gameScreen').style.display='none';
+  document.getElementById('scoreBar').style.display='none';
+  document.getElementById('startScreen').style.display='block';
+  isReviewMode=false; renderStampCard(); updateReviewCard(); renderStatsCard();
+}
+
+// ===== ポーズ =====
+function togglePause(){
+  isPaused=!isPaused; const ov=document.getElementById('pauseOverlay'); const btn=document.getElementById('pauseBtn');
+  if(isPaused){ clearInterval(timer); ov.classList.add('show'); const m=Math.floor(timeLeft/60),s=timeLeft%60; document.getElementById('pauseTimeLeft').textContent=timeLeft>=60?`${m}:${String(s).padStart(2,'0')}`:timeLeft+'秒'; if(btn) btn.textContent='▶'; }
+  else { ov.classList.remove('show'); if(btn) btn.textContent='⏸'; timer=setInterval(()=>{timeLeft--;updateTimerUI();if(timeLeft<=0){clearInterval(timer);onTimeUp();}},1000); }
+}
+function confirmQuit(){ clearInterval(timer); isPaused=false; document.getElementById('pauseOverlay').classList.remove('show'); goHome(); }
+</script>
+</body>
+</html>
